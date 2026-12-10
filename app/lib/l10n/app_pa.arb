@@ -1,0 +1,20 @@
+{
+  "@@locale": "pa",
+  "appTitle": "ਬੱਸਟਰੈਕ",
+  "appSubtitle": "ਬੱਸ ਲੱਭੋ ਜਾਂ ਲਾਈਵ ਸਫ਼ਰ ਦੇਖੋ",
+  "whereIsMyBus": "ਮੇਰੀ ਬੱਸ ਕਿੱਥੇ ਹੈ?",
+  "searchHint": "ਬੱਸ ਨੰਬਰ ਜਾਂ ਰੂਟ ਲਿਖੋ, ਜਿਵੇਂ 1207",
+  "liveStatus": "ਲਾਈਵ",
+  "running": "ਚੱਲ ਰਹੀ ਹੈ",
+  "delayed": "ਦੇਰੀ ਨਾਲ",
+  "notStarted": "ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਈ",
+  "offline": "ਆਫ਼ਲਾਈਨ",
+  "signIn": "ਸਾਈਨ ਇਨ",
+  "signUp": "ਖਾਤਾ ਬਣਾਓ",
+  "phoneSignIn": "ਫ਼ੋਨ OTP",
+  "emailSignIn": "ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ",
+  "signOut": "ਸਾਈਨ ਆਊਟ",
+  "passengerRole": "ਯਾਤਰੀ",
+  "driverRole": "ਡਰਾਈਵਰ",
+  "adminRole": "ਐਡਮਿਨ"
+}

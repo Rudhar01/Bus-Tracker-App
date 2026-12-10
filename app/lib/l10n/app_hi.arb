@@ -1,0 +1,20 @@
+{
+  "@@locale": "hi",
+  "appTitle": "बसट्रैक",
+  "appSubtitle": "बस खोजें या लाइव सवारी देखें",
+  "whereIsMyBus": "मेरी बस कहाँ है?",
+  "searchHint": "बस नंबर या रूट लिखें, जैसे 1207",
+  "liveStatus": "लाइव",
+  "running": "चल रही है",
+  "delayed": "देरी से",
+  "notStarted": "शुरू नहीं हुई",
+  "offline": "ऑफ़लाइन",
+  "signIn": "साइन इन",
+  "signUp": "खाता बनाएं",
+  "phoneSignIn": "फ़ोन ओटीपी",
+  "emailSignIn": "ईमेल और पासवर्ड",
+  "signOut": "साइन आउट",
+  "passengerRole": "यात्री",
+  "driverRole": "ड्राइवर",
+  "adminRole": "एडमिन"
+}

@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "appTitle": "BusTrack",
+  "appSubtitle": "Find a bus or ride along",
+  "whereIsMyBus": "Where is my bus?",
+  "searchHint": "Bus number or route, e.g. 1207",
+  "liveStatus": "Live",
+  "running": "Running",
+  "delayed": "Delayed",
+  "notStarted": "Not Started",
+  "offline": "Offline",
+  "signIn": "Sign In",
+  "signUp": "Create Account",
+  "phoneSignIn": "Phone OTP",
+  "emailSignIn": "Email & Password",
+  "signOut": "Sign Out",
+  "passengerRole": "Passenger",
+  "driverRole": "Driver",
+  "adminRole": "Admin"
+}
