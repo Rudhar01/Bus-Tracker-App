@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() && ('role' in request.auth.token)
+        ? request.auth.token.role
+        : 'passenger';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && role() == 'admin';
+    }
+
+    function isDriver() {
+      return isSignedIn() && role() == 'driver';
+    }
+
+    // Users: owner can read/write own profile (cannot escalate role); admin has full access.
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == uid
+        && (!('role' in request.resource.data) || request.resource.data.role == 'passenger');
+      allow update: if isAdmin() || (
+        isSignedIn() && request.auth.uid == uid
+        && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Public transit master data: readable by signed-in users, writable only by admins.
+    match /buses/{busId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /drivers/{driverId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /routes/{routeId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /stops/{stopId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Trips: readable by signed-in users; admins full write; drivers can update own active trip.
+    match /trips/{tripId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isDriver()
+        && resource.data.driverId == request.auth.uid
+        && request.resource.data.driverId == resource.data.driverId
+        && request.resource.data.busId == resource.data.busId
+        && request.resource.data.routeId == resource.data.routeId
+      );
+    }
+
+    // Alerts: readable by signed-in users; drivers can create driver alerts; admins manage all.
+    match /alerts/{alertId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || (
+        isDriver()
+        && request.resource.data.type in ['delay', 'breakdown', 'sos']
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // Passenger stop/route alert subscriptions.
+    match /subscriptions/{subId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Passenger & driver feedback.
+    match /feedback/{fbId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
