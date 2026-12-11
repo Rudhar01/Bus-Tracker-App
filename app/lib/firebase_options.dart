@@ -1,9 +1,22 @@
-import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+import 'package:firebase_core/firebase_core.dart'
+    show Firebase, FirebaseException, FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 /// Firebase configuration options for BusTrack (`bustrack-live-2026`).
 class DefaultFirebaseOptions {
+  /// Idempotently initializes the default Firebase app across Android, iOS, Web,
+  /// background isolates, and hot restarts.
+  static Future<void> ensureInitialized() async {
+    if (Firebase.apps.isEmpty) {
+      try {
+        await Firebase.initializeApp(options: currentPlatform);
+      } on FirebaseException catch (e) {
+        if (e.code != 'duplicate-app') rethrow;
+      }
+    }
+  }
+
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
       return web;

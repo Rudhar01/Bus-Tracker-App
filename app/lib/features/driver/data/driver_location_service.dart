@@ -19,7 +19,7 @@ import 'package:bustrack/firebase_options.dart';
 @pragma('vm:entry-point')
 Future<void> onStartBackgroundService(ServiceInstance service) async {
   DartPluginRegistrant.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await DefaultFirebaseOptions.ensureInitialized();
 
   String? busId;
   String? tripId;
