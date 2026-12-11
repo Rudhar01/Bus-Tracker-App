@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: bustrack-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install .
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.4"
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: FIREBASE_PROJECT_ID
+        value: bustrack-live-2026
+      - key: FIREBASE_DATABASE_URL
+        value: https://bustrack-live-2026-default-rtdb.asia-southeast1.firebasedatabase.app
+      - key: FIREBASE_STORAGE_BUCKET
+        value: bustrack-live-2026.firebasestorage.app
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: OSRM_BASE_URL
+        value: https://router.project-osrm.org
+      - key: DEFAULT_AVG_SPEED_KMH
+        value: "28.0"
+      - key: GEOFENCE_RADIUS_METERS
+        value: "50.0"
+      - key: OFFLINE_BUS_TIMEOUT_SECONDS
+        value: "60"
+      - key: HISTORY_TTL_DAYS
+        value: "30"
+      - key: ENABLE_BACKGROUND_WORKERS
+        value: "true"
+      - key: RATE_LIMIT_DEFAULT
+        value: "120/minute"
+      - key: DEFAULT_TENANT_ID
+        value: default

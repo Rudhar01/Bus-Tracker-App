@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 from typing import Any
@@ -31,7 +32,11 @@ def init_firebase(settings: Settings | None = None) -> bool:
     if cfg.firebase_credentials_json.strip():
         raw = cfg.firebase_credentials_json.strip()
         try:
-            info = json.loads(raw)
+            try:
+                info = json.loads(raw)
+            except json.JSONDecodeError:
+                decoded = base64.b64decode(raw).decode("utf-8")
+                info = json.loads(decoded)
             cred = credentials.Certificate(info)
         except Exception as exc:  # noqa: BLE001
             logger.error("firebase_credentials_json_invalid", error=str(exc))
