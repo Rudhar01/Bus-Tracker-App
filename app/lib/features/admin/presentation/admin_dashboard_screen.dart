@@ -116,7 +116,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(adminAnalyticsProvider),
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 108),
         children: [
           Wrap(
             spacing: 12,

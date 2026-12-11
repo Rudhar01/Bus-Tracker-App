@@ -147,7 +147,7 @@ class _DriverLiveTripViewState extends ConsumerState<DriverLiveTripView> {
               ),
             ),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 102),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 border: Border(

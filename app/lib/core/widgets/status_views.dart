@@ -4,7 +4,7 @@ import 'package:bustrack/core/theme/app_theme.dart';
 
 enum BusLiveStatus { running, delayed, notStarted, offline }
 
-/// Top-right live clock & status pill inspired by the Transit Live header.
+/// Soft pill indicator matching the mint/amber pills in the reference UI.
 class LivePulsePill extends StatelessWidget {
   const LivePulsePill({super.key, required this.label, this.isOffline = false});
 
@@ -13,31 +13,31 @@ class LivePulsePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isOffline ? AppColors.offline : AppColors.busAmber;
+    final bg = isOffline
+        ? AppColors.offline.withValues(alpha: 0.14)
+        : AppColors.livePillBg;
+    final fg = isOffline ? AppColors.offline : AppColors.livePillFg;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: bg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: fg),
           ),
           const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: isOffline
-                  ? AppColors.offline
-                  : Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+              color: fg,
             ),
           ),
         ],
@@ -53,23 +53,39 @@ class BusStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      BusLiveStatus.running => ('Running', AppColors.running),
-      BusLiveStatus.delayed => ('Delayed', AppColors.delayed),
-      BusLiveStatus.notStarted => ('Not Started', AppColors.notStarted),
-      BusLiveStatus.offline => ('Offline', AppColors.offline),
+    final (label, bg, fg) = switch (status) {
+      BusLiveStatus.running => (
+        'Running',
+        AppColors.livePillBg,
+        AppColors.livePillFg,
+      ),
+      BusLiveStatus.delayed => (
+        'Delayed',
+        AppColors.delayed.withValues(alpha: 0.16),
+        const Color(0xFFC2410C),
+      ),
+      BusLiveStatus.notStarted => (
+        'Not Started',
+        const Color(0xFFE2E8F0),
+        const Color(0xFF475569),
+      ),
+      BusLiveStatus.offline => (
+        'Offline',
+        AppColors.offline.withValues(alpha: 0.14),
+        AppColors.offline,
+      ),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: bg,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: fg,
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
         ),
@@ -88,7 +104,10 @@ class OfflineBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      color: AppColors.offline.withValues(alpha: 0.14),
+      decoration: BoxDecoration(
+        color: AppColors.offline.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
         children: [
           const Icon(
@@ -187,7 +206,7 @@ class AppSkeletonBox extends StatelessWidget {
     super.key,
     this.height = 18,
     this.width = double.infinity,
-    this.radius = 12,
+    this.radius = 16,
   });
 
   final double height;

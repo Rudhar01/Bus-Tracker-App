@@ -92,7 +92,7 @@ class _AdminAnalyticsAndReplayViewState
         : null;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 108),
       children: [
         analyticsAsync.when(
           loading: () => const AppSkeletonBox(height: 220),

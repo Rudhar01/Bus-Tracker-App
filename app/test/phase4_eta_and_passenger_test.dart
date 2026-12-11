@@ -13,6 +13,7 @@ import 'package:bustrack/features/auth/domain/user_profile.dart';
 import 'package:bustrack/features/auth/presentation/auth_providers.dart';
 import 'package:bustrack/features/passenger/presentation/passenger_home_screen.dart';
 import 'package:bustrack/features/passenger/presentation/passenger_providers.dart';
+import 'package:bustrack/features/passenger/presentation/passenger_routes_screen.dart';
 import 'package:bustrack/features/shared/domain/transit_models.dart';
 
 void main() {
@@ -198,6 +199,96 @@ void main() {
         );
         expect(find.text('Route stops'), findsOneWidget);
         expect(find.text('Bus 1207 is here'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'PassengerRoutesAndNearbyView matches reference Routes cards & segments',
+      (tester) async {
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              currentUserProvider.overrideWith(
+                (ref) => Stream.value(
+                  const UserProfile(
+                    uid: 'p1',
+                    name: 'Ananya',
+                    role: UserRole.passenger,
+                  ),
+                ),
+              ),
+              busesStreamProvider.overrideWith(
+                (ref) => Stream.value(const [
+                  BusItem(
+                    id: 'bus-1207',
+                    plateNumber: 'PB-65-BT-1207',
+                    busCode: '1207',
+                    currentRouteId: 'route-12',
+                  ),
+                ]),
+              ),
+              routesStreamProvider.overrideWith(
+                (ref) => Stream.value(const [
+                  RouteItem(
+                    id: 'route-12',
+                    name: 'Riverside Express',
+                    code: '12',
+                    distanceMeters: 10800,
+                    stopIds: ['s1', 's2', 's3'],
+                  ),
+                ]),
+              ),
+              stopsStreamProvider.overrideWith(
+                (ref) => Stream.value(const [
+                  StopItem(
+                    id: 's1',
+                    name: 'Central Station',
+                    lat: 30.7333,
+                    lng: 76.7794,
+                  ),
+                  StopItem(
+                    id: 's2',
+                    name: 'Market Square',
+                    lat: 30.7385,
+                    lng: 76.7858,
+                  ),
+                  StopItem(
+                    id: 's3',
+                    name: 'Museum Quarter',
+                    lat: 30.7489,
+                    lng: 76.7975,
+                  ),
+                ]),
+              ),
+              liveBusLocationsProvider.overrideWith(
+                (ref) => Stream.value({
+                  'bus-1207': LiveBusLocation(
+                    busId: 'bus-1207',
+                    lat: 30.7385,
+                    lng: 76.7858,
+                    routeId: 'route-12',
+                    status: 'running',
+                    ts: nowMs,
+                  ),
+                }),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const Scaffold(body: PassengerRoutesAndNearbyView()),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('Routes'), findsOneWidget);
+        expect(find.text('All'), findsOneWidget);
+        expect(find.text('Nearby'), findsOneWidget);
+        expect(find.text('Saved'), findsOneWidget);
+        expect(find.text('Riverside Express'), findsOneWidget);
+        expect(find.text('1 bus live'), findsOneWidget);
       },
     );
   });

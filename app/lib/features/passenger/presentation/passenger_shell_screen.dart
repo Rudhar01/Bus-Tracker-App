@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bustrack/core/theme/app_theme.dart';
+import 'package:bustrack/core/widgets/floating_nav_bar.dart';
 import 'package:bustrack/core/widgets/status_views.dart';
 import 'package:bustrack/features/auth/presentation/auth_providers.dart';
 import 'package:bustrack/features/passenger/presentation/passenger_alerts_screen.dart';
@@ -36,6 +37,7 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
     };
 
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(
         title: Row(
           children: [
@@ -44,12 +46,12 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
               height: 34,
               decoration: BoxDecoration(
                 color: AppColors.busAmber,
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
                 Icons.directions_bus_rounded,
-                size: 20,
-                color: Color(0xFF0F172A),
+                size: 19,
+                color: AppColors.primaryLight,
               ),
             ),
             const SizedBox(width: 10),
@@ -65,9 +67,10 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
                 ),
                 Text(
                   l10n?.appSubtitle ?? 'Find a bus or ride along',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -76,7 +79,7 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: 6),
             child: LivePulsePill(
               label: isOffline
                   ? (l10n?.offline ?? 'Offline')
@@ -92,29 +95,29 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
         ],
       ),
       body: body,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: FloatingTransitNavBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map_rounded),
-            label: 'Live Map',
+          FloatingNavDestination(
+            icon: Icons.location_on_outlined,
+            selectedIcon: Icons.location_on_rounded,
+            label: 'Map',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.route_outlined),
-            selectedIcon: Icon(Icons.route_rounded),
+          FloatingNavDestination(
+            icon: Icons.alt_route_rounded,
+            selectedIcon: Icons.alt_route_rounded,
             label: 'Routes',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.notifications_outlined),
-            selectedIcon: Icon(Icons.notifications_rounded),
+          FloatingNavDestination(
+            icon: Icons.notifications_outlined,
+            selectedIcon: Icons.notifications_rounded,
             label: 'Alerts',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Settings',
+          FloatingNavDestination(
+            icon: Icons.person_outline_rounded,
+            selectedIcon: Icons.person_rounded,
+            label: 'Profile',
           ),
         ],
       ),

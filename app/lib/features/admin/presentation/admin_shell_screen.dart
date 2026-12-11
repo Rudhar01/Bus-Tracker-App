@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:bustrack/core/widgets/floating_nav_bar.dart';
 import 'package:bustrack/core/widgets/status_views.dart';
 import 'package:bustrack/features/admin/presentation/admin_analytics_replay_screen.dart';
 import 'package:bustrack/features/admin/presentation/admin_dashboard_screen.dart';
@@ -21,10 +22,10 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
 
   static const _destinations = [
     (icon: Icons.dashboard_rounded, label: 'Fleet'),
-    (icon: Icons.directions_bus_rounded, label: 'Fleet CRUD'),
-    (icon: Icons.route_rounded, label: 'Routes & Stops'),
-    (icon: Icons.schedule_rounded, label: 'Schedules'),
-    (icon: Icons.analytics_rounded, label: 'Analytics'),
+    (icon: Icons.directions_bus_rounded, label: 'CRUD'),
+    (icon: Icons.alt_route_rounded, label: 'Routes'),
+    (icon: Icons.schedule_rounded, label: 'Schedule'),
+    (icon: Icons.analytics_rounded, label: 'Stats'),
   ];
 
   @override
@@ -40,14 +41,15 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
     };
 
     return Scaffold(
+      extendBody: !isWide,
       appBar: AppBar(
         title: const Text(
           'BusTrack Admin',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           const Padding(
-            padding: EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 6),
             child: LivePulsePill(label: 'Fleet Live'),
           ),
           IconButton(
@@ -78,13 +80,14 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       ),
       bottomNavigationBar: isWide
           ? null
-          : NavigationBar(
+          : FloatingTransitNavBar(
               selectedIndex: _index,
               onDestinationSelected: (i) => setState(() => _index = i),
               destinations: _destinations
                   .map(
-                    (d) => NavigationDestination(
-                      icon: Icon(d.icon),
+                    (d) => FloatingNavDestination(
+                      icon: d.icon,
+                      selectedIcon: d.icon,
                       label: d.label,
                     ),
                   )

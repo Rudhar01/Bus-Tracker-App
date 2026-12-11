@@ -29,6 +29,13 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
   String? _selectedBusId;
   bool _followBus = false;
 
+  static const _badgePalette = [
+    AppColors.badgeGold,
+    AppColors.badgeSky,
+    AppColors.badgeMint,
+    AppColors.badgeLavender,
+  ];
+
   @override
   void dispose() {
     _searchCtrl.dispose();
@@ -53,7 +60,7 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
 
     return busesAsync.when(
       loading: () => ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         children: const [
           AppSkeletonBox(height: 180),
           SizedBox(height: 16),
@@ -62,21 +69,6 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
       ),
       error: (e, _) => AppErrorState(message: extractApiError(e)),
       data: (buses) {
-        final runningCount = buses
-            .where(
-              (b) =>
-                  deriveBusLiveStatus(liveMap[b.id], b.status) ==
-                  BusLiveStatus.running,
-            )
-            .length;
-        final delayedCount = buses
-            .where(
-              (b) =>
-                  deriveBusLiveStatus(liveMap[b.id], b.status) ==
-                  BusLiveStatus.delayed,
-            )
-            .length;
-
         final filtered = buses.where((b) {
           final route = routeMap[b.currentRouteId];
           final st = deriveBusLiveStatus(liveMap[b.id], b.status);
@@ -165,300 +157,199 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
             ref.invalidate(liveBusLocationsProvider);
           },
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 108),
             children: [
               if (isOffline) ...[
                 const OfflineBanner(),
                 const SizedBox(height: 12),
               ],
-              // 0) Sleek Transit Hero Banner
+              Text(
+                'Where is my bus?',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(999),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.heroCobalt.withValues(alpha: 0.22),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
+                child: TextField(
+                  controller: _searchCtrl,
+                  decoration: InputDecoration(
+                    hintText: 'Bus number or route, e.g. 1207',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          )
+                        : null,
+                  ),
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                  onSubmitted: (val) => ref
+                      .read(passengerRepositoryProvider)
+                      .saveRecentSearch(val),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
                   children: [
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: 155,
-                      child: Opacity(
-                        opacity: 0.38,
-                        child: Image.asset(
-                          'assets/images/transit_hero.jpg',
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    _FilterPillChip(
+                      label: 'All',
+                      selected: _statusFilter == null,
+                      onTap: () => setState(() => _statusFilter = null),
+                    ),
+                    const SizedBox(width: 8),
+                    for (final s in BusLiveStatus.values) ...[
+                      _FilterPillChip(
+                        label: _statusLabel(s),
+                        selected: _statusFilter == s,
+                        onTap: () => setState(
+                          () => _statusFilter = _statusFilter == s ? null : s,
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Live Fleet Radar',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$runningCount running · $delayedCount delayed · ${buses.length} total buses',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.88),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                      const SizedBox(width: 8),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 14),
-              // 1) "Where is my bus?" Card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Where is my bus?',
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Type the number painted on the front of the bus, or the route number.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _searchCtrl,
-                        decoration: InputDecoration(
-                          hintText: 'Bus number or route, e.g. 1207',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffixIcon: _searchQuery.isNotEmpty
-                              ? IconButton(
-                                  onPressed: () {
-                                    _searchCtrl.clear();
-                                    setState(() => _searchQuery = '');
-                                  },
-                                  icon: const Icon(Icons.close_rounded),
-                                )
-                              : null,
-                        ),
-                        onChanged: (val) => setState(() => _searchQuery = val),
-                        onSubmitted: (val) => ref
-                            .read(passengerRepositoryProvider)
-                            .saveRecentSearch(val),
-                      ),
-                      const SizedBox(height: 12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            ChoiceChip(
-                              label: const Text('All'),
-                              selected: _statusFilter == null,
-                              onSelected: (_) =>
-                                  setState(() => _statusFilter = null),
+              if (filtered.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: Text('No buses match your search.')),
+                  ),
+                )
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: filtered.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: isWide ? 2 : 1,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    mainAxisExtent: 112,
+                  ),
+                  itemBuilder: (context, idx) {
+                    final b = filtered[idx];
+                    final route = routeMap[b.currentRouteId];
+                    final live = liveMap[b.id];
+                    final st = deriveBusLiveStatus(live, b.status);
+                    final isSelected = selectedBus?.id == b.id;
+                    final nextS = stopMap[live?.nextStopId]?.name;
+                    final endStopId = route != null && route.stopIds.isNotEmpty
+                        ? route.stopIds.last
+                        : null;
+                    final endS = stopMap[endStopId]?.name;
+                    final badgeColor =
+                        _badgePalette[idx % _badgePalette.length];
+
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: () => setState(() => _selectedBusId = b.id),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(22),
+                          color: Theme.of(context).colorScheme.surface,
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.primaryLight
+                                : Colors.transparent,
+                            width: 2.0,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
                             ),
-                            const SizedBox(width: 8),
-                            for (final s in BusLiveStatus.values) ...[
-                              ChoiceChip(
-                                label: Text(_statusLabel(s)),
-                                selected: _statusFilter == s,
-                                onSelected: (_) => setState(
-                                  () => _statusFilter = _statusFilter == s
-                                      ? null
-                                      : s,
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: badgeColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    route?.code ?? b.busCode,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 14,
+                                      color: AppColors.primaryLight,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                            ],
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Bus ${b.busCode}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 15.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        route?.name ?? 'Unassigned',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                BusStatusChip(status: st),
+                              ],
+                            ),
+                            const Spacer(),
+                            Text(
+                              st == BusLiveStatus.notStarted
+                                  ? 'Not in service'
+                                  : 'Next: ${nextS ?? 'En route'} → ${endS ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      if (filtered.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: Text('No buses match your search.'),
-                          ),
-                        )
-                      else
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: filtered.length,
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: isWide ? 2 : 1,
-                                mainAxisSpacing: 10,
-                                crossAxisSpacing: 10,
-                                mainAxisExtent: 112,
-                              ),
-                          itemBuilder: (context, idx) {
-                            final b = filtered[idx];
-                            final route = routeMap[b.currentRouteId];
-                            final live = liveMap[b.id];
-                            final st = deriveBusLiveStatus(live, b.status);
-                            final isSelected = selectedBus?.id == b.id;
-                            final nextS = stopMap[live?.nextStopId]?.name;
-                            final endStopId =
-                                route != null && route.stopIds.isNotEmpty
-                                ? route.stopIds.last
-                                : null;
-                            final endS = stopMap[endStopId]?.name;
-
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: () =>
-                                  setState(() => _selectedBusId = b.id),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  color: isSelected
-                                      ? Theme.of(context)
-                                            .colorScheme
-                                            .primaryContainer
-                                            .withValues(alpha: 0.4)
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .surfaceContainerLowest,
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(context)
-                                              .colorScheme
-                                              .outlineVariant,
-                                    width: isSelected ? 1.8 : 1.0,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              width: 28,
-                                              height: 28,
-                                              decoration: BoxDecoration(
-                                                color: AppColors.busAmber
-                                                    .withValues(alpha: 0.2),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              child: const Icon(
-                                                Icons.directions_bus_rounded,
-                                                size: 16,
-                                                color: Color(0xFFB45309),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'Bus ${b.busCode}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (route != null)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .primary
-                                                  .withValues(alpha: 0.1),
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
-                                            child: Text(
-                                              'Route ${route.code}',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelMedium
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .primary,
-                                                  ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      route?.name ?? 'Unassigned',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                    const Spacer(),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            st == BusLiveStatus.notStarted
-                                                ? 'Not in service'
-                                                : 'Next: ${nextS ?? 'En route'} → ${endS ?? ''}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                        BusStatusChip(status: st),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              ),
               const SizedBox(height: 16),
-              // 2) "Live position" Interactive Zoomable Map Card
+              // Map Card — map implementation untouched
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -479,8 +370,8 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                                 ),
                                 Text(
                                   nextStopName != null
-                                      ? 'Approaching $nextStopName · Pinch or +/- to zoom'
-                                      : 'Live fleet telemetry · Pinch or +/- to zoom',
+                                      ? 'Approaching $nextStopName'
+                                      : 'Live fleet telemetry',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],
@@ -546,7 +437,6 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                   ],
                 ),
               ),
-              // 3) Selected Bus Telemetry & Route Stops Timeline
               if (selectedBus != null) ...[
                 const SizedBox(height: 16),
                 BusDetailPanel(
@@ -579,6 +469,46 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
       BusLiveStatus.notStarted => 'Not Started',
       BusLiveStatus.offline => 'Offline',
     };
+  }
+}
+
+class _FilterPillChip extends StatelessWidget {
+  const _FilterPillChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? (isDark ? AppColors.busAmberDark : AppColors.primaryLight)
+              : Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: selected
+                ? (isDark ? AppColors.primaryLight : Colors.white)
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
   }
 }
 

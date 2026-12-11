@@ -42,7 +42,7 @@ class _DriverTodayViewState extends ConsumerState<DriverTodayView> {
         .toList();
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 108),
       children: [
         Card(
           child: Padding(

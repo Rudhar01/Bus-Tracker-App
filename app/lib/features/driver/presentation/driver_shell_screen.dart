@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:bustrack/core/theme/app_theme.dart';
+import 'package:bustrack/core/widgets/floating_nav_bar.dart';
 import 'package:bustrack/core/widgets/status_views.dart';
 import 'package:bustrack/features/auth/presentation/auth_providers.dart';
 import 'package:bustrack/features/driver/presentation/driver_issues_sos_screen.dart';
@@ -30,14 +30,15 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
     };
 
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(
         title: const Text(
           'BusTrack Driver',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: 6),
             child: LivePulsePill(
               label: activeTrip != null ? 'Broadcasting' : 'Standby',
               isOffline: activeTrip == null,
@@ -51,25 +52,24 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
         ],
       ),
       body: body,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: FloatingTransitNavBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
-        indicatorColor: AppColors.secondaryLight.withValues(alpha: 0.2),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today_rounded),
+          FloatingNavDestination(
+            icon: Icons.today_outlined,
+            selectedIcon: Icons.today_rounded,
             label: 'Today',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.navigation_outlined),
-            selectedIcon: Icon(Icons.navigation_rounded),
+          FloatingNavDestination(
+            icon: Icons.navigation_outlined,
+            selectedIcon: Icons.navigation_rounded,
             label: 'Live Trip',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.warning_amber_outlined),
-            selectedIcon: Icon(Icons.warning_amber_rounded),
-            label: 'Issues & SOS',
+          FloatingNavDestination(
+            icon: Icons.warning_amber_outlined,
+            selectedIcon: Icons.warning_amber_rounded,
+            label: 'SOS',
           ),
         ],
       ),

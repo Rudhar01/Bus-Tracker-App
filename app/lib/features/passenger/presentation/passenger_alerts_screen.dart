@@ -28,8 +28,14 @@ class PassengerAlertsAndHistoryView extends ConsumerWidget {
         ref.invalidate(tripHistoryProvider);
       },
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 108),
         children: [
+          Text(
+            'Alerts',
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.5),
+          ),
+          const SizedBox(height: 14),
           Text(
             'My Stop Subscriptions',
             style: Theme.of(context).textTheme.titleMedium
