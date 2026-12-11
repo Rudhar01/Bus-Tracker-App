@@ -20,6 +20,9 @@ class AppConfig {
   final String apiBaseUrl;
   final String defaultTenantId;
 
+  static const String hostedApiBaseUrl =
+      'https://bustrack-api-kpmf.onrender.com/api/v1';
+
   static const String _flavorRaw = String.fromEnvironment(
     'FLAVOR',
     defaultValue: 'dev',
@@ -31,6 +34,10 @@ class AppConfig {
   static const String _apiUrlOverride = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: '',
+  );
+  static const bool _useLocalApi = bool.fromEnvironment(
+    'USE_LOCAL_API',
+    defaultValue: false,
   );
   static const String _tenantOverride = String.fromEnvironment(
     'TENANT_ID',
@@ -46,13 +53,15 @@ class AppConfig {
     final String apiBaseUrl;
     if (_apiUrlOverride.isNotEmpty) {
       apiBaseUrl = _apiUrlOverride;
-    } else if (flavor == AppFlavor.prod) {
-      apiBaseUrl = 'https://api.bustrack.app/api/v1';
-    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      // Android emulator host loopback
-      apiBaseUrl = 'http://10.0.2.2:8000/api/v1';
+    } else if (_useLocalApi && flavor == AppFlavor.dev) {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        // Android emulator host loopback
+        apiBaseUrl = 'http://10.0.2.2:8000/api/v1';
+      } else {
+        apiBaseUrl = 'http://localhost:8000/api/v1';
+      }
     } else {
-      apiBaseUrl = 'http://localhost:8000/api/v1';
+      apiBaseUrl = hostedApiBaseUrl;
     }
 
     return AppConfig(
