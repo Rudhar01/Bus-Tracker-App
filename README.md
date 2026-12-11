@@ -52,7 +52,7 @@ flowchart TB
 Project `bustrack-live-2026` is pre-configured in `app/` and `firebase/`:
 1. Open [Firebase Console](https://console.firebase.google.com/) → `bustrack-live-2026`.
 2. **Authentication → Sign-in method**: enable **Email/Password** and **Phone** (add test phone numbers + 6-digit OTPs for free Spark testing).
-3. **Realtime Database**: create the default RTDB instance (`https://bustrack-live-2026-default-rtdb.firebaseio.com`), then deploy RTDB rules:
+3. **Realtime Database**: create the default RTDB instance (`https://bustrack-live-2026-default-rtdb.asia-southeast1.firebasedatabase.app`), then deploy RTDB rules:
    `firebase deploy --only database` (from `/firebase`).
 4. **Project Settings → Service accounts → Generate new private key**: save the JSON as `backend/service-account.json`.
 

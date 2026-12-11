@@ -23,7 +23,7 @@ class DefaultFirebaseOptions {
   }
 
   static const String databaseUrl =
-      'https://bustrack-live-2026-default-rtdb.firebaseio.com';
+      'https://bustrack-live-2026-default-rtdb.asia-southeast1.firebasedatabase.app';
 
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyDZ98uTYNBg-8O6Fm41_E6MwNJ4ecHi0LQ',

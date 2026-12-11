@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     firebase_project_id: str = Field(default="bustrack-live-2026")
     firebase_database_url: str = Field(
-        default="https://bustrack-live-2026-default-rtdb.firebaseio.com"
+        default="https://bustrack-live-2026-default-rtdb.asia-southeast1.firebasedatabase.app"
     )
     firebase_storage_bucket: str = Field(
         default="bustrack-live-2026.firebasestorage.app"
