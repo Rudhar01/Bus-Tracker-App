@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'package:bustrack/core/map/transit_map_factory.dart';
 import 'package:bustrack/core/map/transit_map_view.dart';
@@ -12,12 +13,7 @@ import 'package:bustrack/features/admin/presentation/admin_providers.dart';
 import 'package:bustrack/features/passenger/presentation/bus_detail_sheet.dart';
 import 'package:bustrack/features/passenger/presentation/passenger_providers.dart';
 import 'package:bustrack/features/shared/domain/transit_models.dart';
-import 'package:latlong2/latlong.dart';
 
-/// Passenger Home screen directly inspired by the Transit Live reference UI:
-/// 1) "Where is my bus?" quick search + bus cards grid
-/// 2) "Live position" interactive map with Follow bus + Expand
-/// 3) Live telemetry & dynamic "Route stops" timeline
 class PassengerHomeView extends ConsumerStatefulWidget {
   const PassengerHomeView({super.key});
 
@@ -32,7 +28,6 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
   BusLiveStatus? _statusFilter;
   String? _selectedBusId;
   bool _followBus = false;
-  bool _mapExpanded = false;
 
   @override
   void dispose() {
@@ -67,6 +62,21 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
       ),
       error: (e, _) => AppErrorState(message: extractApiError(e)),
       data: (buses) {
+        final runningCount = buses
+            .where(
+              (b) =>
+                  deriveBusLiveStatus(liveMap[b.id], b.status) ==
+                  BusLiveStatus.running,
+            )
+            .length;
+        final delayedCount = buses
+            .where(
+              (b) =>
+                  deriveBusLiveStatus(liveMap[b.id], b.status) ==
+                  BusLiveStatus.delayed,
+            )
+            .length;
+
         final filtered = buses.where((b) {
           final route = routeMap[b.currentRouteId];
           final st = deriveBusLiveStatus(liveMap[b.id], b.status);
@@ -129,7 +139,7 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
             try {
               _mapController.move(
                 LatLng(selectedLive.lat, selectedLive.lng),
-                14.5,
+                15.0,
               );
             } catch (_) {}
           });
@@ -157,7 +167,69 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (isOffline) const OfflineBanner(),
+              if (isOffline) ...[
+                const OfflineBanner(),
+                const SizedBox(height: 12),
+              ],
+              // 0) Sleek Transit Hero Banner
+              Container(
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.heroCobalt.withValues(alpha: 0.22),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 155,
+                      child: Opacity(
+                        opacity: 0.38,
+                        child: Image.asset(
+                          'assets/images/transit_hero.jpg',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Live Fleet Radar',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$runningCount running · $delayedCount delayed · ${buses.length} total buses',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.88),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
               // 1) "Where is my bus?" Card
               Card(
                 child: Padding(
@@ -271,7 +343,7 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                                       ? Theme.of(context)
                                             .colorScheme
                                             .primaryContainer
-                                            .withValues(alpha: 0.35)
+                                            .withValues(alpha: 0.4)
                                       : Theme.of(context)
                                             .colorScheme
                                             .surfaceContainerLowest,
@@ -281,7 +353,7 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                                         : Theme.of(context)
                                               .colorScheme
                                               .outlineVariant,
-                                    width: isSelected ? 1.6 : 1.0,
+                                    width: isSelected ? 1.8 : 1.0,
                                   ),
                                 ),
                                 child: Column(
@@ -291,28 +363,63 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          'Bus ${b.busCode}',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 16,
-                                          ),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              width: 28,
+                                              height: 28,
+                                              decoration: BoxDecoration(
+                                                color: AppColors.busAmber
+                                                    .withValues(alpha: 0.2),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: const Icon(
+                                                Icons.directions_bus_rounded,
+                                                size: 16,
+                                                color: Color(0xFFB45309),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Bus ${b.busCode}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                         if (route != null)
-                                          Text(
-                                            'Route ${route.code}',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium
-                                                ?.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .primary,
-                                                ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary
+                                                  .withValues(alpha: 0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              'Route ${route.code}',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .primary,
+                                                  ),
+                                            ),
                                           ),
                                       ],
                                     ),
+                                    const SizedBox(height: 4),
                                     Text(
                                       route?.name ?? 'Unassigned',
                                       maxLines: 1,
@@ -351,7 +458,7 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                 ),
               ),
               const SizedBox(height: 16),
-              // 2) "Live position" Map Card
+              // 2) "Live position" Interactive Zoomable Map Card
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -372,8 +479,8 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                                 ),
                                 Text(
                                   nextStopName != null
-                                      ? 'Approaching $nextStopName'
-                                      : 'Live fleet telemetry',
+                                      ? 'Approaching $nextStopName · Pinch or +/- to zoom'
+                                      : 'Live fleet telemetry · Pinch or +/- to zoom',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],
@@ -390,27 +497,20 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
                           ),
                           const SizedBox(width: 6),
                           IconButton.outlined(
-                            tooltip: _mapExpanded
-                                ? 'Collapse map'
-                                : 'Expand map',
+                            tooltip: 'Full-screen interactive map',
                             onPressed: () =>
-                                setState(() => _mapExpanded = !_mapExpanded),
-                            icon: Icon(
-                              _mapExpanded
-                                  ? Icons.fullscreen_exit_rounded
-                                  : Icons.fullscreen_rounded,
-                            ),
+                                _openFullScreenMap(context, selectedBus?.id),
+                            icon: const Icon(Icons.open_in_full_rounded),
                           ),
                         ],
                       ),
                     ),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      height: _mapExpanded ? 460 : 280,
+                    SizedBox(
+                      height: 320,
                       child: TransitMapFactory.build(
                         provider: config.mapProvider,
                         center: mapCenter,
-                        zoom: 13.8,
+                        zoom: 14.2,
                         osmController: _mapController,
                         polylines: [
                           if (polyPoints.length >= 2)
@@ -464,6 +564,14 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
     );
   }
 
+  void _openFullScreenMap(BuildContext context, String? initialBusId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _FullScreenLiveMapPage(initialBusId: initialBusId),
+      ),
+    );
+  }
+
   String _statusLabel(BusLiveStatus s) {
     return switch (s) {
       BusLiveStatus.running => 'Running',
@@ -471,5 +579,117 @@ class _PassengerHomeViewState extends ConsumerState<PassengerHomeView> {
       BusLiveStatus.notStarted => 'Not Started',
       BusLiveStatus.offline => 'Offline',
     };
+  }
+}
+
+class _FullScreenLiveMapPage extends ConsumerStatefulWidget {
+  const _FullScreenLiveMapPage({this.initialBusId});
+
+  final String? initialBusId;
+
+  @override
+  ConsumerState<_FullScreenLiveMapPage> createState() =>
+      _FullScreenLiveMapPageState();
+}
+
+class _FullScreenLiveMapPageState
+    extends ConsumerState<_FullScreenLiveMapPage> {
+  String? _selectedBusId;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedBusId = widget.initialBusId;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = ref.watch(appConfigProvider);
+    final buses = ref.watch(busesStreamProvider).value ?? const <BusItem>[];
+    final routes = ref.watch(routesStreamProvider).value ?? const <RouteItem>[];
+    final stops = ref.watch(stopsStreamProvider).value ?? const <StopItem>[];
+    final liveMap = ref.watch(liveBusLocationsProvider).value ?? const {};
+
+    final routeMap = {for (final r in routes) r.id: r};
+    final stopMap = {for (final s in stops) s.id: s};
+    final selectedBus =
+        buses.where((b) => b.id == _selectedBusId).firstOrNull ??
+        buses.firstOrNull;
+    final selectedLive = selectedBus != null ? liveMap[selectedBus.id] : null;
+    final selectedRoute = selectedBus != null
+        ? routeMap[selectedBus.currentRouteId ?? selectedLive?.routeId]
+        : null;
+    final orderedStops = (selectedRoute?.stopIds ?? const <String>[])
+        .map((id) => stopMap[id])
+        .whereType<StopItem>()
+        .toList();
+
+    final busMarkers = buses
+        .map((b) {
+          final live = liveMap[b.id];
+          if (live == null) return null;
+          final st = deriveBusLiveStatus(live, b.status);
+          return MapBusMarker(
+            busId: b.id,
+            label: 'Bus ${b.busCode}',
+            position: GeoPoint(live.lat, live.lng),
+            headingDegrees: live.heading,
+            isSelected: selectedBus?.id == b.id,
+            isDelayed: st == BusLiveStatus.delayed,
+            isOffline: st == BusLiveStatus.offline,
+            onTap: () => setState(() => _selectedBusId = b.id),
+          );
+        })
+        .whereType<MapBusMarker>()
+        .toList();
+
+    final center = selectedLive != null
+        ? GeoPoint(selectedLive.lat, selectedLive.lng)
+        : const GeoPoint(30.7333, 76.7794);
+    final polyPoints =
+        (selectedRoute != null && selectedRoute.polyline.isNotEmpty)
+        ? decodePolyline(selectedRoute.polyline)
+        : orderedStops.map((s) => GeoPoint(s.lat, s.lng)).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          selectedRoute != null
+              ? 'Route ${selectedRoute.code} · ${selectedRoute.name}'
+              : 'Live Fleet Map',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: LivePulsePill(label: 'Live'),
+          ),
+        ],
+      ),
+      body: TransitMapFactory.build(
+        provider: config.mapProvider,
+        center: center,
+        zoom: 15.2,
+        polylines: [
+          if (polyPoints.length >= 2)
+            MapRoutePolyline(
+              routeId: selectedRoute?.id ?? 'active',
+              points: polyPoints,
+              color: AppColors.primaryLight,
+            ),
+        ],
+        stops: orderedStops
+            .map(
+              (s) => MapStopMarker(
+                stopId: s.id,
+                name: s.name,
+                position: GeoPoint(s.lat, s.lng),
+                isNextStop: s.id == selectedLive?.nextStopId,
+              ),
+            )
+            .toList(),
+        buses: busMarkers,
+      ),
+    );
   }
 }

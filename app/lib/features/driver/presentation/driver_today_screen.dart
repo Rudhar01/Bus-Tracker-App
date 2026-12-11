@@ -53,12 +53,27 @@ class _DriverTodayViewState extends ConsumerState<DriverTodayView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      assignedBus != null
-                          ? 'Bus ${assignedBus.busCode}'
-                          : 'No Bus Assigned',
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            'assets/images/bus_3d_card.jpg',
+                            width: 48,
+                            height: 48,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          assignedBus != null
+                              ? 'Bus ${assignedBus.busCode}'
+                              : 'No Bus Assigned',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ],
                     ),
                     BusStatusChip(
                       status: activeTrip != null

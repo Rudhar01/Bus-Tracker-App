@@ -1,14 +1,17 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:bustrack/core/map/transit_map_view.dart';
 import 'package:bustrack/core/theme/app_theme.dart';
+import 'package:bustrack/core/utils/marker_layout.dart';
+import 'package:bustrack/core/widgets/bus_3d_marker.dart';
 
-/// OpenStreetMap (`flutter_map`) implementation of [TransitMapView] with smooth
-/// marker interpolation and heading-based rotation.
+/// OpenStreetMap (`flutter_map`) implementation of [TransitMapView] featuring:
+/// - Smooth position & heading interpolation
+/// - Detailed 3D bus model markers
+/// - Automatic collision separation for overlapping buses at the same stop
+/// - Full pinch/scroll zoom + floating zoom & recenter controls
 class FlutterMapAdapter extends StatefulWidget {
   const FlutterMapAdapter({
     super.key,
@@ -20,6 +23,7 @@ class FlutterMapAdapter extends StatefulWidget {
     this.userLocation,
     this.onMapTap,
     this.mapController,
+    this.showZoomControls = true,
   });
 
   final GeoPoint center;
@@ -30,6 +34,7 @@ class FlutterMapAdapter extends StatefulWidget {
   final GeoPoint? userLocation;
   final void Function(GeoPoint point)? onMapTap;
   final MapController? mapController;
+  final bool showZoomControls;
 
   @override
   State<FlutterMapAdapter> createState() => _FlutterMapAdapterState();
@@ -38,11 +43,17 @@ class FlutterMapAdapter extends StatefulWidget {
 class _FlutterMapAdapterState extends State<FlutterMapAdapter>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animCtrl;
+  late final MapController _internalController;
   Map<String, ({GeoPoint pos, double heading})> _prevPositions = {};
+  double _currentZoom = 13.5;
+
+  MapController get _controller => widget.mapController ?? _internalController;
 
   @override
   void initState() {
     super.initState();
+    _currentZoom = widget.zoom;
+    _internalController = MapController();
     _animCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -80,238 +91,302 @@ class _FlutterMapAdapterState extends State<FlutterMapAdapter>
   @override
   void dispose() {
     _animCtrl.dispose();
+    _internalController.dispose();
     super.dispose();
+  }
+
+  void _zoomBy(double delta) {
+    try {
+      final cam = _controller.camera;
+      final nextZoom = (cam.zoom + delta).clamp(3.0, 19.0);
+      _controller.move(cam.center, nextZoom);
+    } catch (_) {}
+  }
+
+  void _recenter() {
+    try {
+      _controller.move(
+        LatLng(widget.center.lat, widget.center.lng),
+        _currentZoom.clamp(13.0, 17.0),
+      );
+    } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final separatedBuses = separateOverlappingBuses(
+      widget.buses,
+      zoom: _currentZoom,
+    );
 
-    return FlutterMap(
-      mapController: widget.mapController,
-      options: MapOptions(
-        initialCenter: LatLng(widget.center.lat, widget.center.lng),
-        initialZoom: widget.zoom,
-        onTap: widget.onMapTap == null
-            ? null
-            : (_, latLng) =>
-                  widget.onMapTap!(GeoPoint(latLng.latitude, latLng.longitude)),
-      ),
+    return Stack(
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.bustrack.bustrack',
-          tileBuilder: isDark ? _darkModeTileFilter : null,
-        ),
-        if (widget.polylines.isNotEmpty)
-          PolylineLayer(
-            polylines: widget.polylines
-                .map(
-                  (p) => Polyline(
-                    points: p.points.map((g) => LatLng(g.lat, g.lng)).toList(),
-                    color: p.color,
-                    strokeWidth: p.strokeWidth,
+        FlutterMap(
+          mapController: _controller,
+          options: MapOptions(
+            initialCenter: LatLng(widget.center.lat, widget.center.lng),
+            initialZoom: widget.zoom,
+            minZoom: 3.0,
+            maxZoom: 19.0,
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all,
+              scrollWheelVelocity: 0.008,
+            ),
+            onPositionChanged: (camera, _) {
+              if ((camera.zoom - _currentZoom).abs() >= 0.35) {
+                setState(() => _currentZoom = camera.zoom);
+              }
+            },
+            onTap: widget.onMapTap == null
+                ? null
+                : (_, latLng) => widget.onMapTap!(
+                    GeoPoint(latLng.latitude, latLng.longitude),
                   ),
-                )
-                .toList(),
           ),
-        if (widget.stops.isNotEmpty)
-          MarkerLayer(
-            markers: widget.stops
-                .map(
-                  (stop) => Marker(
-                    point: LatLng(stop.position.lat, stop.position.lng),
-                    width: 150,
-                    height: 62,
-                    alignment: Alignment.topCenter,
-                    child: GestureDetector(
-                      onTap: stop.onTap,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: stop.isNextStop
-                                  ? colorScheme.primary
-                                  : colorScheme.surface.withValues(alpha: 0.94),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: stop.isNextStop
-                                    ? colorScheme.primary
-                                    : colorScheme.outlineVariant,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              stop.subtitle == null
-                                  ? stop.name
-                                  : '${stop.name} · ${stop.subtitle}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: stop.isNextStop
-                                    ? colorScheme.onPrimary
-                                    : colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: stop.isNextStop
-                                  ? AppColors.busAmber
-                                  : (stop.isPassed
-                                        ? AppColors.notStarted
-                                        : colorScheme.secondary),
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                          ),
-                        ],
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.bustrack.bustrack',
+              tileBuilder: isDark ? _darkModeTileFilter : null,
+            ),
+            if (widget.polylines.isNotEmpty)
+              PolylineLayer(
+                polylines: widget.polylines
+                    .map(
+                      (p) => Polyline(
+                        points: p.points
+                            .map((g) => LatLng(g.lat, g.lng))
+                            .toList(),
+                        color: p.color,
+                        strokeWidth: p.strokeWidth,
                       ),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        if (widget.userLocation != null)
-          MarkerLayer(
-            markers: [
-              Marker(
-                point: LatLng(
-                  widget.userLocation!.lat,
-                  widget.userLocation!.lng,
-                ),
-                width: 22,
-                height: 22,
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colorScheme.primary.withValues(alpha: 0.25),
-                  ),
-                  padding: const EdgeInsets.all(4),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colorScheme.primary,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                  ),
-                ),
+                    )
+                    .toList(),
               ),
-            ],
-          ),
-        if (widget.buses.isNotEmpty)
-          AnimatedBuilder(
-            animation: _animCtrl,
-            builder: (context, _) {
-              final t = Curves.easeOutCubic.transform(_animCtrl.value);
-              return MarkerLayer(
-                markers: widget.buses.map((bus) {
-                  final prev = _prevPositions[bus.busId];
-                  final lat = prev == null
-                      ? bus.position.lat
-                      : prev.pos.lat + (bus.position.lat - prev.pos.lat) * t;
-                  final lng = prev == null
-                      ? bus.position.lng
-                      : prev.pos.lng + (bus.position.lng - prev.pos.lng) * t;
-                  final heading = prev == null
-                      ? bus.headingDegrees
-                      : _lerpAngle(prev.heading, bus.headingDegrees, t);
-
-                  return Marker(
-                    point: LatLng(lat, lng),
-                    width: 90,
-                    height: 72,
-                    child: GestureDetector(
-                      onTap: bus.onTap,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: bus.isOffline
-                                  ? AppColors.offline
-                                  : (bus.isDelayed
-                                        ? AppColors.delayed
-                                        : colorScheme.secondary),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              bus.label,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+            // Draw tether lines when multiple buses share the same stop/terminal.
+            if (separatedBuses.any((s) => s.wasSeparated))
+              PolylineLayer(
+                polylines: separatedBuses
+                    .where((s) => s.wasSeparated)
+                    .map(
+                      (s) => Polyline(
+                        points: [
+                          LatLng(s.anchorPosition.lat, s.anchorPosition.lng),
+                          LatLng(s.displayPosition.lat, s.displayPosition.lng),
+                        ],
+                        color: colorScheme.primary.withValues(alpha: 0.45),
+                        strokeWidth: 2.0,
+                      ),
+                    )
+                    .toList(),
+              ),
+            if (widget.stops.isNotEmpty)
+              MarkerLayer(
+                markers: widget.stops
+                    .map(
+                      (stop) => Marker(
+                        point: LatLng(stop.position.lat, stop.position.lng),
+                        width: 156,
+                        height: 62,
+                        alignment: Alignment.topCenter,
+                        child: GestureDetector(
+                          onTap: stop.onTap,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: stop.isNextStop
+                                      ? colorScheme.primary
+                                      : colorScheme.surface.withValues(
+                                          alpha: 0.95,
+                                        ),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: stop.isNextStop
+                                        ? colorScheme.primary
+                                        : colorScheme.outlineVariant,
+                                  ),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Colors.black12,
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  stop.subtitle == null
+                                      ? stop.name
+                                      : '${stop.name} · ${stop.subtitle}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: stop.isNextStop
+                                        ? colorScheme.onPrimary
+                                        : colorScheme.onSurface,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: bus.isSelected
-                                  ? AppColors.busAmber.withValues(alpha: 0.28)
-                                  : Colors.transparent,
-                            ),
-                            alignment: Alignment.center,
-                            child: Transform.rotate(
-                              angle: heading * math.pi / 180.0,
-                              child: Container(
-                                width: 26,
-                                height: 26,
+                              const SizedBox(height: 2),
+                              Container(
+                                width: 12,
+                                height: 12,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: bus.isOffline
-                                      ? AppColors.offline
-                                      : AppColors.busAmber,
+                                  color: stop.isNextStop
+                                      ? AppColors.busAmber
+                                      : (stop.isPassed
+                                            ? AppColors.notStarted
+                                            : colorScheme.secondary),
                                   border: Border.all(
                                     color: Colors.white,
                                     width: 2,
                                   ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 5,
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.navigation_rounded,
-                                  size: 14,
-                                  color: Color(0xFF0F172A),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            if (widget.userLocation != null)
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: LatLng(
+                      widget.userLocation!.lat,
+                      widget.userLocation!.lng,
+                    ),
+                    width: 24,
+                    height: 24,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colorScheme.primary.withValues(alpha: 0.25),
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colorScheme.primary,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
                       ),
                     ),
+                  ),
+                ],
+              ),
+            if (separatedBuses.isNotEmpty)
+              AnimatedBuilder(
+                animation: _animCtrl,
+                builder: (context, _) {
+                  final t = Curves.easeOutCubic.transform(_animCtrl.value);
+                  return MarkerLayer(
+                    markers: separatedBuses.map((sep) {
+                      final bus = sep.marker;
+                      final prev = _prevPositions[bus.busId];
+
+                      // Only interpolate when not radially separated, or blend smoothly
+                      // to the separated displayPosition so buses never collide mid-flight.
+                      final targetLat = sep.displayPosition.lat;
+                      final targetLng = sep.displayPosition.lng;
+                      final lat = prev == null || sep.wasSeparated
+                          ? targetLat
+                          : prev.pos.lat + (targetLat - prev.pos.lat) * t;
+                      final lng = prev == null || sep.wasSeparated
+                          ? targetLng
+                          : prev.pos.lng + (targetLng - prev.pos.lng) * t;
+                      final heading = prev == null
+                          ? bus.headingDegrees
+                          : _lerpAngle(prev.heading, bus.headingDegrees, t);
+
+                      final bodyColor = bus.isOffline
+                          ? AppColors.offline
+                          : (bus.isDelayed
+                                ? AppColors.delayed
+                                : AppColors.busAmber);
+                      final badgeColor = bus.isOffline
+                          ? AppColors.offline
+                          : (bus.isDelayed
+                                ? AppColors.delayed
+                                : (bus.isSelected
+                                      ? AppColors.primaryLight
+                                      : AppColors.secondaryLight));
+
+                      return Marker(
+                        point: LatLng(lat, lng),
+                        width: 96,
+                        height: 80,
+                        child: GestureDetector(
+                          onTap: bus.onTap,
+                          child: Bus3DMarkerWidget(
+                            label: bus.label,
+                            headingDegrees: heading,
+                            bodyColor: bodyColor,
+                            badgeColor: badgeColor,
+                            isSelected: bus.isSelected,
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   );
-                }).toList(),
-              );
-            },
+                },
+              ),
+          ],
+        ),
+        if (widget.showZoomControls)
+          Positioned(
+            right: 12,
+            bottom: 12,
+            child: Material(
+              elevation: 3,
+              borderRadius: BorderRadius.circular(14),
+              color: colorScheme.surface.withValues(alpha: 0.94),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Zoom in',
+                    onPressed: () => _zoomBy(1.0),
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  IconButton(
+                    tooltip: 'Zoom out',
+                    onPressed: () => _zoomBy(-1.0),
+                    icon: const Icon(Icons.remove_rounded, size: 20),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  IconButton(
+                    tooltip: 'Recenter map',
+                    onPressed: _recenter,
+                    icon: const Icon(Icons.my_location_rounded, size: 18),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+            ),
           ),
       ],
     );

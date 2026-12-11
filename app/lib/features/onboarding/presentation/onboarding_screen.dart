@@ -77,19 +77,50 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         return Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              width: 112,
-                              height: 112,
-                              decoration: BoxDecoration(
-                                color: slide.color.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(32),
+                            if (i == 0)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Image.asset(
+                                  'assets/images/transit_hero.jpg',
+                                  height: 170,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    slide.icon,
+                                    size: 56,
+                                    color: slide.color,
+                                  ),
+                                ),
+                              )
+                            else if (i == 1)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Image.asset(
+                                  'assets/images/bus_3d_card.jpg',
+                                  height: 150,
+                                  width: 150,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    slide.icon,
+                                    size: 56,
+                                    color: slide.color,
+                                  ),
+                                ),
+                              )
+                            else
+                              Container(
+                                width: 112,
+                                height: 112,
+                                decoration: BoxDecoration(
+                                  color: slide.color.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(32),
+                                ),
+                                child: Icon(
+                                  slide.icon,
+                                  size: 56,
+                                  color: slide.color,
+                                ),
                               ),
-                              child: Icon(
-                                slide.icon,
-                                size: 56,
-                                color: slide.color,
-                              ),
-                            ),
                             const SizedBox(height: 28),
                             Text(
                               slide.title,
