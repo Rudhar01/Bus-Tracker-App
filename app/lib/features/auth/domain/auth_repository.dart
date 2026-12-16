@@ -15,19 +15,6 @@ abstract class AuthRepository {
     required String password,
   });
 
-  Future<void> sendPhoneOtp({
-    required String phoneNumber,
-    required void Function(String verificationId) onCodeSent,
-    required void Function(String error) onError,
-    required void Function(UserProfile profile) onAutoVerified,
-  });
-
-  Future<UserProfile> verifyPhoneOtp({
-    required String verificationId,
-    required String smsCode,
-    String? name,
-  });
-
   Future<UserProfile> updateProfile({
     String? name,
     String? phone,

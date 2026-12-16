@@ -11,7 +11,6 @@
   "offline": "Offline",
   "signIn": "Sign In",
   "signUp": "Create Account",
-  "phoneSignIn": "Phone OTP",
   "emailSignIn": "Email & Password",
   "signOut": "Sign Out",
   "passengerRole": "Passenger",

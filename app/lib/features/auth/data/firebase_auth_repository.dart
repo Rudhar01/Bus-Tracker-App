@@ -149,54 +149,6 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> sendPhoneOtp({
-    required String phoneNumber,
-    required void Function(String verificationId) onCodeSent,
-    required void Function(String error) onError,
-    required void Function(UserProfile profile) onAutoVerified,
-  }) async {
-    await auth.verifyPhoneNumber(
-      phoneNumber: phoneNumber.trim(),
-      timeout: const Duration(seconds: 60),
-      verificationCompleted: (PhoneAuthCredential credential) async {
-        final cred = await auth.signInWithCredential(credential);
-        if (cred.user != null) {
-          final profile = await _loadOrBootstrapProfile(cred.user!);
-          onAutoVerified(profile);
-        }
-      },
-      verificationFailed: (FirebaseAuthException e) {
-        onError(e.message ?? 'Phone verification failed.');
-      },
-      codeSent: (String verificationId, int? resendToken) {
-        onCodeSent(verificationId);
-      },
-      codeAutoRetrievalTimeout: (_) {},
-    );
-  }
-
-  @override
-  Future<UserProfile> verifyPhoneOtp({
-    required String verificationId,
-    required String smsCode,
-    String? name,
-  }) async {
-    final credential = PhoneAuthProvider.credential(
-      verificationId: verificationId,
-      smsCode: smsCode.trim(),
-    );
-    final cred = await auth.signInWithCredential(credential);
-    final user = cred.user;
-    if (user == null) {
-      throw FirebaseAuthException(
-        code: 'user-null',
-        message: 'OTP verification failed.',
-      );
-    }
-    return _loadOrBootstrapProfile(user, preferredName: name);
-  }
-
-  @override
   Future<UserProfile> updateProfile({
     String? name,
     String? phone,

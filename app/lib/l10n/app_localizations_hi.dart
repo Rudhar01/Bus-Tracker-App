@@ -43,9 +43,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signUp => 'खाता बनाएं';
 
   @override
-  String get phoneSignIn => 'फ़ोन ओटीपी';
-
-  @override
   String get emailSignIn => 'ईमेल और पासवर्ड';
 
   @override

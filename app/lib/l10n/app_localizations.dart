@@ -166,12 +166,6 @@ abstract class AppLocalizations {
   /// **'Create Account'**
   String get signUp;
 
-  /// No description provided for @phoneSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone OTP'**
-  String get phoneSignIn;
-
   /// No description provided for @emailSignIn.
   ///
   /// In en, this message translates to:

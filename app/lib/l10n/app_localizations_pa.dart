@@ -43,9 +43,6 @@ class AppLocalizationsPa extends AppLocalizations {
   String get signUp => 'ਖਾਤਾ ਬਣਾਓ';
 
   @override
-  String get phoneSignIn => 'ਫ਼ੋਨ OTP';
-
-  @override
   String get emailSignIn => 'ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ';
 
   @override

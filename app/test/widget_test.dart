@@ -90,7 +90,7 @@ void main() {
   });
 
   group('LoginScreen widget tests', () {
-    testWidgets('renders email & phone tabs and signs in with email', (
+    testWidgets('renders email & password form and signs in with email', (
       tester,
     ) async {
       final mockRepo = MockAuthRepository();
@@ -118,8 +118,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Email & Password'), findsOneWidget);
-      expect(find.text('Phone OTP'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Phone OTP'), findsNothing);
 
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Email address'),

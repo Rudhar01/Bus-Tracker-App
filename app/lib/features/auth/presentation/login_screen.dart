@@ -12,10 +12,7 @@ class LoginScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   // Email/Password state
   final _emailFormKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
@@ -24,28 +21,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _isSignUp = false;
   bool _obscurePassword = true;
 
-  // Phone OTP state
-  final _phoneCtrl = TextEditingController(text: '+91');
-  final _otpCtrl = TextEditingController();
-  String? _verificationId;
-
   bool _loading = false;
   String? _errorMessage;
 
   @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
   void dispose() {
-    _tabController.dispose();
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
-    _phoneCtrl.dispose();
-    _otpCtrl.dispose();
     super.dispose();
   }
 
@@ -70,72 +53,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           password: _passwordCtrl.text,
         );
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _errorMessage = e.toString());
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
-    }
-  }
-
-  Future<void> _sendOtp() async {
-    final phone = _phoneCtrl.text.trim();
-    if (phone.length < 8) {
-      setState(
-        () => _errorMessage = 'Enter a valid phone number with country code.',
-      );
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _errorMessage = null;
-    });
-
-    await ref
-        .read(authRepositoryProvider)
-        .sendPhoneOtp(
-          phoneNumber: phone,
-          onCodeSent: (verId) {
-            if (!mounted) return;
-            setState(() {
-              _verificationId = verId;
-              _loading = false;
-            });
-          },
-          onError: (err) {
-            if (!mounted) return;
-            setState(() {
-              _errorMessage = err;
-              _loading = false;
-            });
-          },
-          onAutoVerified: (_) {
-            if (mounted) {
-              setState(() => _loading = false);
-            }
-          },
-        );
-  }
-
-  Future<void> _verifyOtp() async {
-    if (_verificationId == null || _otpCtrl.text.trim().length < 6) {
-      setState(() => _errorMessage = 'Enter the 6-digit verification code.');
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _errorMessage = null;
-    });
-    try {
-      await ref
-          .read(authRepositoryProvider)
-          .verifyPhoneOtp(
-            verificationId: _verificationId!,
-            smsCode: _otpCtrl.text,
-          );
     } catch (e) {
       if (mounted) {
         setState(() => _errorMessage = e.toString());
@@ -225,17 +142,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Sign in to track live buses, manage routes, or broadcast trips.',
+                            'Sign in with email & password to track live buses, manage routes, or broadcast trips.',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 16),
-                          TabBar(
-                            controller: _tabController,
-                            tabs: const [
-                              Tab(text: 'Email & Password'),
-                              Tab(text: 'Phone OTP'),
-                            ],
                           ),
                           const SizedBox(height: 16),
                           if (_errorMessage != null) ...[
@@ -258,15 +167,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             ),
                             const SizedBox(height: 14),
                           ],
-                          AnimatedBuilder(
-                            animation: _tabController,
-                            builder: (context, _) {
-                              if (_tabController.index == 0) {
-                                return _buildEmailForm();
-                              }
-                              return _buildPhoneForm();
-                            },
-                          ),
+                          _buildEmailForm(),
                         ],
                       ),
                     ),
@@ -355,54 +256,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildPhoneForm() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _phoneCtrl,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(
-            labelText: 'Phone number (with country code)',
-            hintText: '+919876543210',
-            prefixIcon: Icon(Icons.phone_outlined),
-          ),
-        ),
-        if (_verificationId != null) ...[
-          const SizedBox(height: 12),
-          TextField(
-            controller: _otpCtrl,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: '6-digit OTP code',
-              prefixIcon: Icon(Icons.sms_outlined),
-            ),
-          ),
-        ],
-        const SizedBox(height: 18),
-        FilledButton(
-          onPressed: _loading
-              ? null
-              : (_verificationId == null ? _sendOtp : _verifyOtp),
-          child: _loading
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(
-                  _verificationId == null ? 'Send OTP' : 'Verify & Continue',
-                ),
-        ),
-        if (_verificationId != null)
-          TextButton(
-            onPressed: _loading ? null : _sendOtp,
-            child: const Text('Resend OTP'),
-          ),
-      ],
     );
   }
 }

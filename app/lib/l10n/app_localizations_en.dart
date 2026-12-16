@@ -43,9 +43,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signUp => 'Create Account';
 
   @override
-  String get phoneSignIn => 'Phone OTP';
-
-  @override
   String get emailSignIn => 'Email & Password';
 
   @override
