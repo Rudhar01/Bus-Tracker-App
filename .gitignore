@@ -5,6 +5,7 @@
 backend/service-account.json
 backend/*.json
 **/service-account*.json
+backend/scripts/seed.py
 
 # Python
 __pycache__/
