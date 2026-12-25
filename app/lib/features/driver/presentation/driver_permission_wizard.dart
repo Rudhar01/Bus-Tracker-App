@@ -70,7 +70,7 @@ class _DriverPermissionWizardState extends State<DriverPermissionWizard> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Complete all 4 steps so BusTrack keeps broadcasting accurate bus GPS when your screen is locked or the app is in the background.',
+                  'Complete all 4 steps so BusSync keeps broadcasting accurate bus GPS when your screen is locked or the app is in the background.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
@@ -110,7 +110,7 @@ class _DriverPermissionWizardState extends State<DriverPermissionWizard> {
                 title: 'Disable Battery Optimization',
                 subtitle: 'Prevents Android from pausing background GPS updates mid-route.',
                 done: _batteryExempt,
-                buttonLabel: 'Exempt BusTrack',
+                buttonLabel: 'Exempt BusSync',
                 onPressed: () async {
                   await Permission.ignoreBatteryOptimizations.request();
                   await _refreshStatuses();

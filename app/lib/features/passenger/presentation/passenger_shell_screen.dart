@@ -41,17 +41,25 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: AppColors.busAmber,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.directions_bus_rounded,
-                size: 19,
-                color: AppColors.primaryLight,
+            ClipOval(
+              child: Image.asset(
+                'assets/images/bussync_emblem.png',
+                width: 38,
+                height: 38,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.busAmber,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.directions_bus_rounded,
+                    size: 19,
+                    color: AppColors.primaryLight,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -59,7 +67,7 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n?.appTitle ?? 'BusTrack',
+                  l10n?.appTitle ?? 'BusSync',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 17,

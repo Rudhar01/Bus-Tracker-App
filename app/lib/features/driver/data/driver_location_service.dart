@@ -117,7 +117,7 @@ class DriverLocationController {
         onStart: onStartBackgroundService,
         autoStart: false,
         isForegroundMode: true,
-        initialNotificationTitle: 'BusTrack Driver Active',
+        initialNotificationTitle: 'BusSync Driver Active',
         initialNotificationContent: 'Broadcasting live bus GPS telemetry',
         foregroundServiceTypes: [AndroidForegroundType.location],
       ),

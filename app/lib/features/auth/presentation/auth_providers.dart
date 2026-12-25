@@ -21,6 +21,17 @@ final currentUserProvider = StreamProvider<UserProfile?>((ref) {
   return ref.watch(authRepositoryProvider).watchCurrentUser();
 });
 
+class SplashCompleteNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markComplete() => state = true;
+}
+
+final splashCompleteProvider = NotifierProvider<SplashCompleteNotifier, bool>(
+  SplashCompleteNotifier.new,
+);
+
 class OnboardingSeenNotifier extends Notifier<bool> {
   @override
   bool build() => false;

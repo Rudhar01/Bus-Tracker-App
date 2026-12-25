@@ -23,7 +23,7 @@ class BusTrackApp extends ConsumerWidget {
     });
 
     return MaterialApp.router(
-      title: 'BusTrack',
+      title: 'BusSync',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

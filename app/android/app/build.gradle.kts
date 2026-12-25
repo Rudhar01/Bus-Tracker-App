@@ -35,11 +35,11 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            resValue("string", "app_name", "BusTrack Dev")
+            resValue("string", "app_name", "BusSync Dev")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "BusTrack")
+            resValue("string", "app_name", "BusSync")
         }
     }
 

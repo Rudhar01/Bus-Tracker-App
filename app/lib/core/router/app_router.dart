@@ -9,13 +9,19 @@ import 'package:bustrack/features/auth/presentation/login_screen.dart';
 import 'package:bustrack/features/driver/presentation/driver_shell_screen.dart';
 import 'package:bustrack/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:bustrack/features/passenger/presentation/passenger_shell_screen.dart';
+import 'package:bustrack/features/splash/presentation/splash_screen.dart';
 
 /// Pure redirect resolver for unit testing role-based navigation guards.
 String? resolveRoleRedirect({
   required String location,
   required bool onboardingSeen,
   required UserProfile? user,
+  bool splashComplete = true,
 }) {
+  if (!splashComplete) {
+    return location == '/splash' ? null : '/splash';
+  }
+
   if (!onboardingSeen && user == null) {
     return location == '/onboarding' ? null : '/onboarding';
   }
@@ -30,7 +36,10 @@ String? resolveRoleRedirect({
     UserRole.passenger => '/passenger',
   };
 
-  if (location == '/login' || location == '/onboarding' || location == '/') {
+  if (location == '/splash' ||
+      location == '/login' ||
+      location == '/onboarding' ||
+      location == '/') {
     return homeRoute;
   }
 
@@ -51,10 +60,14 @@ String? resolveRoleRedirect({
 final routerProvider = Provider<GoRouter>((ref) {
   final authAsync = ref.watch(currentUserProvider);
   final onboardingSeen = ref.watch(onboardingSeenProvider);
+  final splashComplete = ref.watch(splashCompleteProvider);
 
   return GoRouter(
-    initialLocation: '/passenger',
+    initialLocation: '/splash',
     redirect: (BuildContext context, GoRouterState state) {
+      if (!splashComplete) {
+        return state.matchedLocation == '/splash' ? null : '/splash';
+      }
       if (authAsync.isLoading) {
         return null;
       }
@@ -62,9 +75,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         location: state.matchedLocation,
         onboardingSeen: onboardingSeen,
         user: authAsync.value,
+        splashComplete: splashComplete,
       );
     },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),

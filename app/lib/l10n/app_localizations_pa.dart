@@ -10,7 +10,7 @@ class AppLocalizationsPa extends AppLocalizations {
   AppLocalizationsPa([String locale = 'pa']) : super(locale);
 
   @override
-  String get appTitle => 'ਬੱਸਟਰੈਕ';
+  String get appTitle => 'ਬੱਸਸਿੰਕ';
 
   @override
   String get appSubtitle => 'ਬੱਸ ਲੱਭੋ ਜਾਂ ਲਾਈਵ ਸਫ਼ਰ ਦੇਖੋ';

@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "BusTrack",
+  "appTitle": "BusSync",
   "appSubtitle": "Find a bus or ride along",
   "whereIsMyBus": "Where is my bus?",
   "searchHint": "Bus number or route, e.g. 1207",

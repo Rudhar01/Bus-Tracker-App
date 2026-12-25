@@ -44,7 +44,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       extendBody: !isWide,
       appBar: AppBar(
         title: const Text(
-          'BusTrack Admin',
+          'BusSync Admin',
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [

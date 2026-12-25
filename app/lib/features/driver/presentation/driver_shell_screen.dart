@@ -33,7 +33,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
       extendBody: true,
       appBar: AppBar(
         title: const Text(
-          'BusTrack Driver',
+          'BusSync Driver',
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [

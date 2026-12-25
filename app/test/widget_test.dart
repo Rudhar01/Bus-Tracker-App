@@ -9,11 +9,24 @@ import 'package:bustrack/features/auth/domain/auth_repository.dart';
 import 'package:bustrack/features/auth/domain/user_profile.dart';
 import 'package:bustrack/features/auth/presentation/auth_providers.dart';
 import 'package:bustrack/features/auth/presentation/login_screen.dart';
+import 'package:bustrack/features/splash/presentation/splash_screen.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
 void main() {
   group('Role guard redirects', () {
+    test('incomplete splash redirects to /splash', () {
+      expect(
+        resolveRoleRedirect(
+          location: '/passenger',
+          onboardingSeen: true,
+          user: null,
+          splashComplete: false,
+        ),
+        '/splash',
+      );
+    });
+
     test('unauthenticated user before onboarding goes to /onboarding', () {
       expect(
         resolveRoleRedirect(
@@ -138,6 +151,34 @@ void main() {
           password: 'password123',
         ),
       ).called(1);
+    });
+  });
+
+  group('SplashScreen widget tests', () {
+    testWidgets('expands, reveals BusSync, and marks splash complete', (
+      tester,
+    ) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const SplashScreen(),
+          ),
+        ),
+      );
+
+      expect(container.read(splashCompleteProvider), isFalse);
+
+      // Advance past the 2.5s animation + 450ms settle timer
+      await tester.pump(const Duration(milliseconds: 2600));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text('LIVE FLEET SYNC'), findsOneWidget);
+      expect(container.read(splashCompleteProvider), isTrue);
     });
   });
 }

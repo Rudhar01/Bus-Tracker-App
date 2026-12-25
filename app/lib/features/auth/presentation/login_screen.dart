@@ -79,17 +79,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppColors.busAmber,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.directions_bus_rounded,
-                          color: Color(0xFF0F172A),
-                          size: 26,
+                      ClipOval(
+                        child: Image.asset(
+                          'assets/images/bussync_emblem.png',
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: AppColors.busAmber,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.directions_bus_rounded,
+                              color: Color(0xFF0F172A),
+                              size: 26,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -98,7 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'BusTrack',
+                              'BusSync',
                               style: Theme.of(context).textTheme.titleLarge
                                   ?.copyWith(fontWeight: FontWeight.w800),
                             ),
