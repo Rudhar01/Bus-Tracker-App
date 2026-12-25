@@ -1,14 +1,18 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+import asyncio
+import time
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import polyline as poly
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from google.api_core.exceptions import ResourceExhausted
 
 from app.core.config import get_settings
 from app.core.firebase import get_firestore_client, get_rtdb_ref, is_firebase_ready
 from app.core.logging import get_logger
+from app.services.cache import firestore_cache
 from app.services.eta import compute_eta
 from app.services.geofence import (
     StopGeofence,
@@ -24,6 +28,15 @@ from app.services.notifications import (
 logger = get_logger(__name__)
 
 _scheduler: AsyncIOScheduler | None = None
+
+# --- Free-tier protection -------------------------------------------------
+STATIC_TTL = 600  # stops, routes, buses: reload at most every 10 minutes
+DYNAMIC_TTL = 120  # running trips, subscriptions: reload at most every 2 minutes
+QUOTA_BACKOFF_SECONDS = 900  # pause the monitor for 15 minutes on quota errors
+_backoff_until: float = 0.0
+
+# India has no daylight saving, so a fixed offset is safe and needs no tzdata.
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def evaluate_offline_buses(
@@ -47,12 +60,26 @@ def evaluate_offline_buses(
 
 
 async def monitor_live_buses_job() -> None:
+    """Run the blocking monitor in a worker thread, and pause on quota errors."""
+    global _backoff_until
+    if time.monotonic() < _backoff_until:
+        return
+    try:
+        await asyncio.to_thread(_monitor_sync)
+    except ResourceExhausted:
+        _backoff_until = time.monotonic() + QUOTA_BACKOFF_SECONDS
+        logger.warning("firestore_quota_exhausted_backing_off")
+    except Exception:
+        logger.exception("monitor_live_buses_failed")
+
+
+def _monitor_sync() -> None:
     """Watch RTDB /live for offline buses, 50m geofence arrivals, and proximity FCM alerts."""
     if not is_firebase_ready():
         return
 
     settings = get_settings()
-    db = get_firestore_client()
+    db = get_firestore_client()  # creating the client costs no reads
     live_raw = get_rtdb_ref("/live").get()
     if not isinstance(live_raw, dict):
         return
@@ -60,7 +87,7 @@ async def monitor_live_buses_job() -> None:
     now = datetime.now(UTC)
     now_ms = int(now.timestamp() * 1000)
 
-    # 1) Offline detection (> 60s stale)
+    # 1) Offline detection (> timeout seconds stale)
     stale_bus_ids = evaluate_offline_buses(
         live_raw, now_ms, timeout_seconds=settings.offline_bus_timeout_seconds
     )
@@ -86,22 +113,47 @@ async def monitor_live_buses_job() -> None:
         )
         notify_admins(
             title=f"Bus {bus_id} Offline",
-            body="No GPS telemetry received for over 60 seconds.",
+            body=(
+                "No GPS telemetry received for over "
+                f"{settings.offline_bus_timeout_seconds} seconds."
+            ),
             data={"type": "offline", "busId": bus_id},
         )
 
-    # Load stops, routes, buses, active trips & subscriptions
-    stops_map = {s.id: (s.to_dict() or {}) for s in db.collection("stops").stream()}
-    routes_map = {r.id: (r.to_dict() or {}) for r in db.collection("routes").stream()}
-    buses_map = {b.id: (b.to_dict() or {}) for b in db.collection("buses").stream()}
-    active_trips = {
-        t.id: (t.to_dict() or {})
-        for t in db.collection("trips").where("status", "==", "running").stream()
-    }
-    subs = [
-        (s.id, s.to_dict() or {})
-        for s in db.collection("subscriptions").where("active", "==", True).stream()
+    # Stop here when nothing is moving: no Firestore reads at all.
+    active_ids = [
+        bus_id
+        for bus_id, entry in live_raw.items()
+        if isinstance(entry, dict)
+        and bus_id not in stale_bus_ids
+        and entry.get("status") in ("running", "delayed")
     ]
+    if not active_ids:
+        return
+
+    def _load(name: str) -> dict[str, dict[str, Any]]:
+        return {d.id: (d.to_dict() or {}) for d in db.collection(name).stream()}
+
+    # Rarely-changing data is cached; admin writes call firestore_cache.invalidate(...)
+    stops_map = firestore_cache.get_or_load("stops", STATIC_TTL, lambda: _load("stops"))
+    routes_map = firestore_cache.get_or_load("routes", STATIC_TTL, lambda: _load("routes"))
+    buses_map = firestore_cache.get_or_load("buses", STATIC_TTL, lambda: _load("buses"))
+    active_trips = firestore_cache.get_or_load(
+        "running_trips",
+        DYNAMIC_TTL,
+        lambda: {
+            t.id: (t.to_dict() or {})
+            for t in db.collection("trips").where("status", "==", "running").stream()
+        },
+    )
+    subs = firestore_cache.get_or_load(
+        "active_subs",
+        DYNAMIC_TTL,
+        lambda: [
+            (s.id, s.to_dict() or {})
+            for s in db.collection("subscriptions").where("active", "==", True).stream()
+        ],
+    )
 
     for bus_id, entry in live_raw.items():
         if not isinstance(entry, dict) or bus_id in stale_bus_ids:
@@ -150,6 +202,7 @@ async def monitor_live_buses_job() -> None:
                 }
             )
             arrived_ids.add(hit.stop_id)
+            trip_data["stopArrivals"] = arrivals  # keep the cached copy current
             next_stop = find_next_unvisited_stop(geofences, arrived_ids)
             db.collection("trips").document(trip_id).update({"stopArrivals": arrivals})
             get_rtdb_ref(f"/live/{bus_id}").update(
@@ -209,17 +262,28 @@ async def monitor_live_buses_job() -> None:
                 db.collection("subscriptions").document(sub_id).update(
                     {"lastNotifiedTripId": trip_id}
                 )
+                sdata["lastNotifiedTripId"] = trip_id  # keep the cached copy current
 
 
 async def generate_daily_scheduled_trips_job() -> None:
     """Create today's scheduled trips for active recurring schedules (idempotent)."""
     if not is_firebase_ready():
         return
+    try:
+        await asyncio.to_thread(_generate_trips_sync)
+    except ResourceExhausted:
+        logger.warning("firestore_quota_exhausted_trip_generation_skipped")
+    except Exception:
+        logger.exception("generate_daily_trips_failed")
+
+
+def _generate_trips_sync() -> None:
     db = get_firestore_client()
-    now = datetime.now(UTC)
+    now = datetime.now(IST)  # local date, so trips are not made for the wrong day
     weekday = now.isoweekday()  # 1=Mon .. 7=Sun
     today_key = now.strftime("%Y-%m-%d")
 
+    created = False
     for snap in db.collection("schedules").where("isActive", "==", True).stream():
         sdata = snap.to_dict() or {}
         if weekday not in (sdata.get("daysOfWeek") or []):
@@ -242,12 +306,22 @@ async def generate_daily_scheduled_trips_job() -> None:
                     "scheduledDate": today_key,
                 }
             )
+            created = True
+    if created:
+        firestore_cache.invalidate("running_trips")
 
 
 async def cleanup_old_history_job() -> None:
     """Purge RTDB /history points older than HISTORY_TTL_DAYS."""
     if not is_firebase_ready():
         return
+    try:
+        await asyncio.to_thread(_cleanup_history_sync)
+    except Exception:
+        logger.exception("cleanup_old_history_failed")
+
+
+def _cleanup_history_sync() -> None:
     settings = get_settings()
     cutoff_dt = datetime.now(UTC) - timedelta(days=settings.history_ttl_days)
     cutoff_ms = int(cutoff_dt.timestamp() * 1000)
@@ -271,14 +345,14 @@ def start_background_workers() -> None:
     if not settings.enable_background_workers or _scheduler is not None:
         return
     _scheduler = AsyncIOScheduler()
-    _scheduler.add_job(monitor_live_buses_job, "interval", seconds=10, id="monitor_live_buses")
+    _scheduler.add_job(monitor_live_buses_job, "interval", seconds=30, id="monitor_live_buses")
     _scheduler.add_job(
         generate_daily_scheduled_trips_job,
         "interval",
-        minutes=15,
+        minutes=60,
         id="daily_scheduled_trips",
     )
-    _scheduler.add_job(cleanup_old_history_job, "interval", hours=6, id="cleanup_history")
+    _scheduler.add_job(cleanup_old_history_job, "interval", hours=24, id="cleanup_history")
     _scheduler.start()
     logger.info("background_workers_started")
 
