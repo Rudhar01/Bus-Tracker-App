@@ -57,20 +57,33 @@ String? resolveRoleRedirect({
   return null;
 }
 
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final authAsync = ref.watch(currentUserProvider);
-  final onboardingSeen = ref.watch(onboardingSeenProvider);
-  final splashComplete = ref.watch(splashCompleteProvider);
+  final refreshNotifier = _RouterRefreshNotifier();
+  ref.onDispose(refreshNotifier.dispose);
+
+  // Trigger GoRouter redirect re-evaluation without recreating GoRouter itself
+  // (recreating GoRouter on auth load would restart SplashScreen a second time).
+  ref.listen(currentUserProvider, (_, _) => refreshNotifier.refresh());
+  ref.listen(onboardingSeenProvider, (_, _) => refreshNotifier.refresh());
+  ref.listen(splashCompleteProvider, (_, _) => refreshNotifier.refresh());
 
   return GoRouter(
     initialLocation: '/splash',
+    refreshListenable: refreshNotifier,
     redirect: (BuildContext context, GoRouterState state) {
+      final splashComplete = ref.read(splashCompleteProvider);
       if (!splashComplete) {
         return state.matchedLocation == '/splash' ? null : '/splash';
       }
+      final authAsync = ref.read(currentUserProvider);
       if (authAsync.isLoading) {
         return null;
       }
+      final onboardingSeen = ref.read(onboardingSeenProvider);
       return resolveRoleRedirect(
         location: state.matchedLocation,
         onboardingSeen: onboardingSeen,

@@ -184,5 +184,21 @@ void main() {
       expect(find.text('LIVE FLEET SYNC'), findsOneWidget);
       expect(container.read(splashCompleteProvider), isTrue);
     });
+
+    test('routerProvider keeps a single GoRouter instance on auth changes', () {
+      final container = ProviderContainer(
+        overrides: [
+          currentUserProvider.overrideWith((ref) => Stream.value(null)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final firstRouter = container.read(routerProvider);
+      container.read(onboardingSeenProvider.notifier).setSeen(true);
+      container.read(splashCompleteProvider.notifier).markComplete();
+      final secondRouter = container.read(routerProvider);
+
+      expect(identical(firstRouter, secondRouter), isTrue);
+    });
   });
 }

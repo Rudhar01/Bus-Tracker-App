@@ -81,10 +81,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: [
                       ClipOval(
                         child: Image.asset(
-                          'assets/images/bussync_emblem.png',
+                          'assets/images/bussync_icon_full.png',
                           width: 48,
                           height: 48,
-                          fit: BoxFit.contain,
+                          fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => Container(
                             width: 48,
                             height: 48,

@@ -43,10 +43,10 @@ class _PassengerShellScreenState extends ConsumerState<PassengerShellScreen> {
           children: [
             ClipOval(
               child: Image.asset(
-                'assets/images/bussync_emblem.png',
+                'assets/images/bussync_icon_full.png',
                 width: 38,
                 height: 38,
-                fit: BoxFit.contain,
+                fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => Container(
                   width: 38,
                   height: 38,
