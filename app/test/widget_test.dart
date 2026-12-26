@@ -173,8 +173,12 @@ void main() {
 
       expect(container.read(splashCompleteProvider), isFalse);
 
-      // Advance past the 2.5s animation + 450ms settle timer
-      await tester.pump(const Duration(milliseconds: 2600));
+      // At 1.8s, bus has driven off while app name hasn't revealed yet (delayed 1s)
+      await tester.pump(const Duration(milliseconds: 1800));
+      expect(find.text('LIVE FLEET SYNC'), findsNothing);
+
+      // Advance past the remaining 3.5s animation + 450ms settle timer
+      await tester.pump(const Duration(milliseconds: 1800));
       await tester.pump(const Duration(milliseconds: 600));
 
       expect(find.text('LIVE FLEET SYNC'), findsOneWidget);

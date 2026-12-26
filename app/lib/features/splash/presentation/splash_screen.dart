@@ -28,7 +28,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2500),
+      duration: const Duration(milliseconds: 3500),
     );
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
@@ -76,18 +76,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           builder: (context, _) {
             final t = _controller.value;
 
-            // Phase 1 (0.16 -> 0.58): Background dark-teal circle expands to fill screen
-            final expandRaw = ((t - 0.16) / 0.42).clamp(0.0, 1.0);
+            // Phase 1 (400ms -> 1450ms): Background dark-teal circle expands to fill screen
+            final expandRaw = ((t - 0.114) / 0.30).clamp(0.0, 1.0);
             final expandEase = Curves.easeInOutCubic.transform(expandRaw);
             final circleScale = 1.0 + (maxCircleScale - 1.0) * expandEase;
 
             // Outer white ring + mint Wi-Fi arcs fade cleanly as circle expands
-            final emblemFadeRaw = ((t - 0.18) / 0.18).clamp(0.0, 1.0);
+            final emblemFadeRaw = ((t - 0.129) / 0.129).clamp(0.0, 1.0);
             final emblemOpacity = 1.0 - Curves.easeOut.transform(emblemFadeRaw);
             final emblemScale = 1.0 + 0.35 * emblemFadeRaw;
 
-            // Phase 2 (0.24 -> 0.72): Bus drives along diagonal road off right edge
-            final driveRaw = ((t - 0.24) / 0.48).clamp(0.0, 1.0);
+            // Phase 2 (600ms -> 1800ms): Bus drives along diagonal road off right edge
+            final driveRaw = ((t - 0.171) / 0.343).clamp(0.0, 1.0);
             final driveEase = Curves.easeInCubic.transform(driveRaw);
             final driveDistanceX = size.width * 0.92;
             final driveDistanceY = size.width * 0.16;
@@ -100,12 +100,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             // Subtle road visibility while expanding & driving
             final roadOpacity = driveRaw < 0.05
                 ? (expandRaw * 0.65).clamp(0.0, 0.65)
-                : (0.65 * (1.0 - ((t - 0.64) / 0.20).clamp(0.0, 1.0)));
+                : (0.65 * (1.0 - ((t - 0.457) / 0.143).clamp(0.0, 1.0)));
 
-            // Phase 3 (0.44 -> 0.88): Brand title wipes & settles cleanly after bus exits
-            final revealRaw = ((t - 0.44) / 0.36).clamp(0.0, 1.0);
+            // Phase 3 (2100ms -> 3000ms / 2800ms -> 3350ms): App name appears 1s later
+            final revealRaw = ((t - 0.600) / 0.257).clamp(0.0, 1.0);
             final revealEase = Curves.easeOutCubic.transform(revealRaw);
-            final badgeRaw = ((t - 0.72) / 0.20).clamp(0.0, 1.0);
+            final badgeRaw = ((t - 0.800) / 0.157).clamp(0.0, 1.0);
             final badgeEase = Curves.easeOut.transform(badgeRaw);
 
             return Stack(
