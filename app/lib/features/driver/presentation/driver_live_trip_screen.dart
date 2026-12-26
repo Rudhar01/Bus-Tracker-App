@@ -199,34 +199,42 @@ class _DriverLiveTripViewState extends ConsumerState<DriverLiveTripView> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                   Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      const Text(
-                        'Passengers:',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Passengers:',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          IconButton(
+                            onPressed: () => setState(() {
+                              if (_passengerCount > 0) _passengerCount--;
+                              _occupancy = _deriveOccupancy(_passengerCount);
+                            }),
+                            icon: const Icon(Icons.remove_circle_outline),
+                          ),
+                          Text(
+                            '$_passengerCount',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => setState(() {
+                              _passengerCount++;
+                              _occupancy = _deriveOccupancy(_passengerCount);
+                            }),
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        onPressed: () => setState(() {
-                          if (_passengerCount > 0) _passengerCount--;
-                          _occupancy = _deriveOccupancy(_passengerCount);
-                        }),
-                        icon: const Icon(Icons.remove_circle_outline),
-                      ),
-                      Text(
-                        '$_passengerCount',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => setState(() {
-                          _passengerCount++;
-                          _occupancy = _deriveOccupancy(_passengerCount);
-                        }),
-                        icon: const Icon(Icons.add_circle_outline),
-                      ),
-                      const Spacer(),
                       SegmentedButton<String>(
                         segments: const [
                           ButtonSegment(value: 'low', label: Text('Low')),
