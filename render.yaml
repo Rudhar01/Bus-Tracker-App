@@ -36,6 +36,12 @@ services:
         value: "30"
       - key: ENABLE_BACKGROUND_WORKERS
         value: "true"
+      - key: ENABLE_DEMO_SIMULATOR
+        value: "true"
+      - key: DEMO_SIMULATOR_INTERVAL_SECONDS
+        value: "4.0"
+      - key: DEMO_SIMULATOR_IDLE_SECONDS
+        value: "900"
       - key: RATE_LIMIT_DEFAULT
         value: "120/minute"
       - key: DEFAULT_TENANT_ID

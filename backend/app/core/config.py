@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     history_ttl_days: int = Field(default=30)
 
     enable_background_workers: bool = Field(default=True)
+    enable_demo_simulator: bool = Field(default=False)
+    demo_simulator_interval_seconds: float = Field(default=4.0, ge=1.0, le=60.0)
+    demo_simulator_idle_seconds: int = Field(default=900, ge=30, le=86400)
     rate_limit_default: str = Field(default="120/minute")
     default_tenant_id: str = Field(default="default")
 

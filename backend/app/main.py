@@ -18,6 +18,11 @@ from app.core.config import get_settings
 from app.core.firebase import init_firebase
 from app.core.logging import configure_logging, get_logger
 from app.schemas.common import ErrorBody, ErrorResponse
+from app.services.demo_simulator import (
+    mark_demo_simulator_activity,
+    start_demo_simulator,
+    stop_demo_simulator,
+)
 from app.workers.scheduler import start_background_workers, stop_background_workers
 
 settings = get_settings()
@@ -32,8 +37,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Initialize Firebase and background services on startup."""
     if init_firebase(settings):
         start_background_workers()
+        start_demo_simulator()
     logger.info("backend_started", env=settings.app_env, port=settings.app_port)
     yield
+    await stop_demo_simulator()
     stop_background_workers()
     logger.info("backend_stopped")
 
@@ -68,6 +75,12 @@ def create_app() -> FastAPI:
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        path = request.url.path
+        if path.startswith("/api/v1") and path not in (
+            "/api/v1/health",
+            "/api/v1/simulator/status",
+        ):
+            mark_demo_simulator_activity()
         request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
         request.state.request_id = request_id
         response = await call_next(request)

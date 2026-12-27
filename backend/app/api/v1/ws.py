@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from app.core.firebase import get_rtdb_ref, is_firebase_ready
 from app.core.logging import get_logger
 from app.core.security import verify_firebase_token
+from app.services.demo_simulator import mark_demo_simulator_activity
 
 logger = get_logger(__name__)
 
@@ -30,6 +31,7 @@ async def live_buses_websocket(
             return
 
     await websocket.accept()
+    mark_demo_simulator_activity()
     last_payload: dict[str, Any] = {}
 
     async def _receive_pings() -> None:
